@@ -12,17 +12,33 @@ import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import re
 import subprocess
+import sys
 import wave
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-try:
-    import imageio_ffmpeg
-    FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()  # ffmpeg incluso nel pacchetto pip
-except Exception:
-    FFMPEG = "ffmpeg"
+def _resolve_ffmpeg():
+    try:
+        import imageio_ffmpeg
+        p = imageio_ffmpeg.get_ffmpeg_exe()
+        if p and Path(p).exists():
+            return p
+    except Exception:
+        pass
+    bases = [Path(getattr(sys, "_MEIPASS", Path(__file__).parent)), Path(sys.executable).parent, Path(__file__).parent]
+    for b in bases:
+        for name in ("ffmpeg.exe", "ffmpeg"):
+            c = b / name
+            if c.exists():
+                return str(c)
+        c = b / "binaries" / "ffmpeg-win-x86_64-v7.1.exe"
+        if c.exists():
+            return str(c)
+    return "ffmpeg"
+
+FFMPEG = _resolve_ffmpeg()
 
 FORMATS = {"9:16": (1080, 1920), "1:1": (1080, 1080), "4:5": (1080, 1350), "16:9": (1920, 1080)}
 CASCADE = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")

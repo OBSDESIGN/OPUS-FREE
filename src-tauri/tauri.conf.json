@@ -26,8 +26,13 @@
   "bundle": {
     "active": true,
     "targets": "nsis",
-    "icon": ["icons/icon.png", "icons/icon.ico"],
-    "resources": [],
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "../dist/clipper-server": "backend"
+    },
     "windows": {
       "nsis": {
         "displayLanguageSelector": false

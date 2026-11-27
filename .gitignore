@@ -21,3 +21,8 @@ dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# PyInstaller/build
+build/
+*.spec
+src-tauri/gen/

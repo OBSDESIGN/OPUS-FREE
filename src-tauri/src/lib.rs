@@ -15,7 +15,24 @@ fn find_app_dir() -> PathBuf {
     std::env::current_dir().unwrap_or_default()
 }
 
-fn start_server(_app: &tauri::AppHandle) -> std::io::Result<Child> {
+fn start_server(app: &tauri::AppHandle) -> std::io::Result<Child> {
+    // 1) Bundled backend (production)
+    if let Ok(res) = app.path().resource_dir() {
+        let backend = res.join("backend").join("clipper-server.exe");
+        if backend.exists() {
+            let mut cmd = Command::new(&backend);
+            cmd.env("CLIPPER_NO_BROWSER", "1")
+                .current_dir(backend.parent().unwrap_or(&res));
+            #[cfg(target_os = "windows")]
+            {
+                use std::os::windows::process::CommandExt;
+                cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
+            }
+            return cmd.spawn();
+        }
+    }
+
+    // 2) Dev fallback: python server.py
     let app_dir = find_app_dir();
     let venv_py = app_dir.join(".venv").join("Scripts").join("python.exe");
     let py = if venv_py.exists() { venv_py } else { PathBuf::from("python") };
@@ -27,7 +44,7 @@ fn start_server(_app: &tauri::AppHandle) -> std::io::Result<Child> {
     #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
+        cmd.creation_flags(0x08000000);
     }
     cmd.spawn()
 }
@@ -38,7 +55,7 @@ pub fn run() {
         .setup(|app| {
             match start_server(&app.handle()) {
                 Ok(child) => { app.manage(ServerState(Mutex::new(Some(child)))); }
-                Err(e) => { eprintln!("Impossibile avviare server.py: {e}"); }
+                Err(e) => { eprintln!("Impossibile avviare backend: {e}"); }
             }
             Ok(())
         })

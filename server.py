@@ -5,8 +5,12 @@ from flask import Flask, request, jsonify, send_from_directory, send_file
 import core
 
 ROOT = Path(__file__).parent
-WORK = ROOT / "lavoro"
-WORK.mkdir(exist_ok=True)
+if getattr(sys, "frozen", False):
+    DATA_ROOT = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "ClipperLocale"
+else:
+    DATA_ROOT = ROOT
+WORK = DATA_ROOT / "lavoro"
+WORK.mkdir(parents=True, exist_ok=True)
 app = Flask(__name__)
 JOBS = {}
 QUEUE_FILE = WORK / "queue.json"
@@ -70,8 +74,8 @@ def _q_all():
         out.append(merged)
     return out
 
-FAVD = ROOT / "preferiti"
-FAVD.mkdir(exist_ok=True)
+FAVD = DATA_ROOT / "preferiti"
+FAVD.mkdir(parents=True, exist_ok=True)
 FAVJ = FAVD / "preferiti.json"
 HISTP = ROOT / "storico.json"
 

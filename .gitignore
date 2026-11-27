@@ -11,18 +11,8 @@ storico.json
 queue.json
 *.log
 
-# Build / dipendenze
-node_modules/
-src-tauri/target/
-dist/
-
 # OS / editor
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
-
-# PyInstaller/build
-build/
-*.spec
-src-tauri/gen/

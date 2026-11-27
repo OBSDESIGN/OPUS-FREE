@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.png" alt="Opus logo" width="180"></p>
+
 # Opus
 
 **Opus** è un’app gratuita e locale per creare clip dai video lunghi e pubblicarle sui social, senza abbonamenti.

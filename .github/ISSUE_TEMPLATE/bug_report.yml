@@ -1,0 +1,35 @@
+name: Bug report
+description: Segnala un bug in Opus
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Descrizione
+      description: Cosa è successo?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Passi per riprodurre
+      description: Passi chiari per riprodurre il problema.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportamento atteso
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versione / Commit
+      placeholder: es. v0.1.0 o hash commit
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log / errori
+      description: Incolla log console/server o errori browser.
+      render: text

@@ -12,6 +12,132 @@ else:
 WORK = DATA_ROOT / "lavoro"
 WORK.mkdir(parents=True, exist_ok=True)
 app = Flask(__name__)
+
+
+ALLOWED_FORMATS = {"9:16", "1:1", "4:5", "16:9"}
+JID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+SAFE_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,200}$")
+
+
+def bad(msg, code=400):
+    return jsonify(error=str(msg)), code
+
+
+def require_jid(jid):
+    jid = str(jid or "")
+    if not JID_RE.fullmatch(jid):
+        return None, bad("ID job non valido")
+    return jid, None
+
+
+def require_safe_name(name, allowed_ext=None):
+    name = Path(str(name or "")).name
+    if not SAFE_NAME_RE.fullmatch(name) or ".." in name or "/" in name or "\\" in name:
+        return None, bad("Nome file non valido")
+    if allowed_ext:
+        ext = Path(name).suffix.lower()
+        if ext not in allowed_ext:
+            return None, bad("Estensione file non valida")
+    return name, None
+
+
+def parse_json_body(required=True):
+    d = request.get_json(silent=True)
+    if d is None:
+        if required:
+            return None, bad("JSON body mancante o non valido")
+        return {}, None
+    if not isinstance(d, dict):
+        return None, bad("JSON body deve essere un oggetto")
+    return d, None
+
+
+def validate_start_opts(o):
+    if not isinstance(o, dict):
+        return None, "Opzioni non valide"
+    allowed = {"fmt", "n", "tmin", "tmax", "crop", "variants", "blur", "wm"}
+    unknown = set(o.keys()) - allowed
+    if unknown:
+        return None, f"Opzioni non riconosciute: {', '.join(sorted(unknown))}"
+    fmt = o.get("fmt", "9:16")
+    if fmt not in ALLOWED_FORMATS:
+        return None, "Formato non valido"
+    try:
+        n = int(o.get("n", 6))
+        tmin = float(o.get("tmin", 20))
+        tmax = float(o.get("tmax", 60))
+    except Exception:
+        return None, "Parametri numerici non validi"
+    if n < 1 or n > 30:
+        return None, "Numero clip non valido (1-30)"
+    if tmin < 1 or tmax < 1 or tmin > 3600 or tmax > 3600 or tmin > tmax:
+        return None, "Durata clip non valida"
+    variants = o.get("variants", [fmt])
+    if not isinstance(variants, list) or not variants or len(variants) > 4 or any(v not in ALLOWED_FORMATS for v in variants):
+        return None, "Varianti non valide"
+    crop = o.get("crop")
+    if crop is not None:
+        if not isinstance(crop, dict):
+            return None, "Crop non valido"
+        for k in ("x", "y", "w", "h"):
+            if k not in crop:
+                return None, "Crop non valido"
+            try:
+                v = float(crop[k])
+            except Exception:
+                return None, "Crop non valido"
+            if not (0.0 <= v <= 1.0):
+                return None, "Crop fuori range"
+        if float(crop["w"]) <= 0 or float(crop["h"]) <= 0:
+            return None, "Crop non valido"
+    blur = bool(o.get("blur", False))
+    wm = o.get("wm", {"on": False, "pos": "br", "text": ""})
+    if not isinstance(wm, dict):
+        return None, "Watermark non valido"
+    wm_allowed = {"on", "pos", "text"}
+    if set(wm.keys()) - wm_allowed:
+        return None, "Watermark non valido"
+    wm_on = bool(wm.get("on", False))
+    wm_pos = str(wm.get("pos", "br"))
+    if wm_pos not in {"br", "bl", "tr", "tl", "c"}:
+        return None, "Posizione watermark non valida"
+    wm_text = str(wm.get("text", ""))[:120]
+    clean = {
+        "fmt": fmt, "n": n, "tmin": tmin, "tmax": tmax, "crop": crop,
+        "variants": list(dict.fromkeys(variants)), "blur": blur,
+        "wm": {"on": wm_on, "pos": wm_pos, "text": wm_text},
+    }
+    return clean, None
+
+
+def validate_hook_payload(d):
+    if not isinstance(d, dict):
+        return None, "Payload hook non valido"
+    allowed = {"text", "bw", "dur", "start", "file"}
+    unknown = set(d.keys()) - allowed
+    if unknown:
+        return None, f"Campi hook non riconosciuti: {', '.join(sorted(unknown))}"
+    try:
+        dur = float(d.get("dur", 2.0))
+        start = float(d.get("start", 0.0))
+    except Exception:
+        return None, "Durata/start hook non validi"
+    if dur < 0.5 or dur > 8.0:
+        return None, "Durata hook non valida (0.5-8s)"
+    if start < 0 or start > 24 * 3600:
+        return None, "Start hook non valido"
+    file_name = d.get("file")
+    if file_name is not None:
+        file_name, err = require_safe_name(file_name, allowed_ext={".mp4"})
+        if err:
+            return None, err[0].get_json()["error"]
+    return {
+        "text": str(d.get("text", "")).strip()[:80],
+        "bw": bool(d.get("bw")),
+        "dur": dur,
+        "start": start,
+        "file": file_name,
+    }, None
 JOBS = {}
 QUEUE_FILE = WORK / "queue.json"
 QUEUE_LOCK = threading.Lock()
@@ -177,7 +303,13 @@ def start():
     f = request.files.get("video")
     if not f or "opts" not in request.form:
         return jsonify(error="Nessun video ricevuto dal server"), 400
-    o = json.loads(request.form["opts"])
+    try:
+        raw_opts = json.loads(request.form["opts"])
+    except Exception:
+        return bad("Opzioni JSON non valide")
+    o, err = validate_start_opts(raw_opts)
+    if err:
+        return bad(err)
     need = (request.content_length or 0) + 1_500_000_000
     free = shutil.disk_usage(WORK).free
     if free < need:
@@ -203,6 +335,8 @@ def start():
 
 @app.get("/api/job/<jid>")
 def job(jid):
+    jid, err = require_jid(jid)
+    if err: return err
     j = JOBS.get(jid)
     if j: return jsonify(j)
     q = _q_get(jid)
@@ -217,12 +351,18 @@ def jobs():
 
 @app.get("/clips/<jid>/<name>")
 def clip(jid, name):
-    return send_from_directory(WORK / Path(jid).name / "out", Path(name).name, as_attachment=bool(request.args.get("dl")))
+    jid, err = require_jid(jid)
+    if err: return err
+    name, err = require_safe_name(name, allowed_ext={".mp4",".zip"})
+    if err: return err
+    return send_from_directory(WORK / jid / "out", name, as_attachment=bool(request.args.get("dl")))
 
 
 @app.get("/api/zip/<jid>")
 def zipall(jid):
-    out = WORK / Path(jid).name / "out"
+    jid, err = require_jid(jid)
+    if err: return err
+    out = WORK / jid / "out"
     z = out / "clip_tutti.zip"
     with zipfile.ZipFile(z, "w", zipfile.ZIP_STORED) as zf:
         for m in sorted(out.glob("clip_*.mp4")):
@@ -232,7 +372,10 @@ def zipall(jid):
 
 @app.delete("/api/clip/<jid>/<int:idx>")
 def del_clip(jid, idx):
-    out = WORK / Path(jid).name / "out"
+    jid, err = require_jid(jid)
+    if err: return err
+    if idx < 1 or idx > 10000: return bad("ID clip non valido")
+    out = WORK / jid / "out"
     cj = out / "clips.json"
     if not cj.exists():
         return jsonify(error="Clip non trovato"), 404
@@ -262,69 +405,60 @@ def del_clip(jid, idx):
 
 @app.post("/api/hook/<jid>/<int:idx>")
 def make_hook(jid, idx):
-    out = WORK / Path(jid).name / "out"
+    jid, err = require_jid(jid)
+    if err: return err
+    if idx < 1 or idx > 10000:
+        return bad("ID clip non valido")
+    out = WORK / jid / "out"
     cj = out / "clips.json"
     if not cj.exists():
-        return jsonify(error="Clip non trovato"), 404
+        return bad("Clip non trovato", 404)
     meta = json.loads(cj.read_text(encoding="utf-8"))
     item = next((x for x in meta if x.get("id") == idx), None)
     if not item:
-        return jsonify(error="Clip non trovato"), 404
-    d = request.get_json(force=True) or {}
-    text = str(d.get("text", "")).strip()[:80]
-    bw = bool(d.get("bw"))
-    try:
-        dur = float(d.get("dur", 2.0))
-    except Exception:
-        dur = 2.0
-    try:
-        start = float(d.get("start", 0.0))
-    except Exception:
-        start = 0.0
-    dur = max(0.5, min(8.0, dur))
-    start = max(0.0, start)
-    src_name = Path(str(d.get("file") or item.get("file") or "")).name
+        return bad("Clip non trovato", 404)
+    d, err = parse_json_body(required=False)
+    if err: return err
+    h, err = validate_hook_payload(d)
+    if err: return bad(err)
+    src_name = h["file"] or Path(str(item.get("file") or "")).name
+    src_name, err = require_safe_name(src_name, allowed_ext={".mp4"})
+    if err: return err
     src = out / src_name
     if not src.exists():
-        return jsonify(error="File clip non trovato"), 404
+        return bad("File clip non trovato", 404)
     base = src.stem
-    suf = "_hookbw" if bw else "_hook"
+    suf = "_hookbw" if h["bw"] else "_hook"
     out_name = f"{base}{suf}.mp4"
     try:
-        core.render_hook(src, out_name, text, bw=bw, dur=dur, start=start, outdir=out)
+        core.render_hook(src, out_name, h["text"], bw=h["bw"], dur=h["dur"], start=h["start"], outdir=out)
     except Exception as e:
         traceback.print_exc()
-        return jsonify(error=f"Hook fallito: {e}"), 500
+        return bad(f"Hook fallito: {e}", 500)
     return jsonify(file=out_name, url=f"/clips/{jid}/{out_name}?dl=1")
 
 
 @app.post("/api/hook-fav/<fid>")
 def make_hook_fav(fid):
+    fid, err = require_safe_name(fid)
+    if err: return err
     lst = favs()
     item = next((x for x in lst if x.get("id") == fid), None)
     if not item:
-        return jsonify(error="Preferito non trovato"), 404
+        return bad("Preferito non trovato", 404)
     src = FAVD / Path(str(item.get("file", ""))).name
     if not src.exists():
-        return jsonify(error="File preferito non trovato"), 404
-    d = request.get_json(force=True) or {}
-    bw = bool(d.get("bw"))
-    try:
-        dur = float(d.get("dur", 2.0))
-    except Exception:
-        dur = 2.0
-    try:
-        start = float(d.get("start", 0.0))
-    except Exception:
-        start = 0.0
-    dur = max(0.5, min(8.0, dur))
-    start = max(0.0, start)
+        return bad("File preferito non trovato", 404)
+    d, err = parse_json_body(required=False)
+    if err: return err
+    h, err = validate_hook_payload(d)
+    if err: return bad(err)
     out_name = f"hook_{uuid.uuid4().hex[:8]}_{Path(src.name).stem}.mp4"
     try:
-        core.render_hook(src, out_name, "", bw=bw, dur=dur, start=start, outdir=FAVD)
+        core.render_hook(src, out_name, "", bw=h["bw"], dur=h["dur"], start=h["start"], outdir=FAVD)
     except Exception as e:
         traceback.print_exc()
-        return jsonify(error=f"Hook fallito: {e}"), 500
+        return bad(f"Hook fallito: {e}", 500)
     return jsonify(file=out_name, url=f"/fav/{out_name}?dl=1")
 
 
@@ -344,16 +478,20 @@ def get_history():
 
 @app.get("/api/history/<jid>")
 def get_history_one(jid):
+    jid, err = require_jid(jid)
+    if err: return err
     h = next((x for x in hist() if x.get("id") == jid), None)
-    if not h or not (WORK / Path(jid).name / "out").exists():
-        return jsonify(error="Progetto non più disponibile: i file di lavoro sono scaduti."), 404
+    if not h or not (WORK / jid / "out").exists():
+        return bad("Progetto non disponibile: i file di lavoro sono scaduti.", 404)
     return jsonify(h)
 
 
 @app.delete("/api/history/<jid>")
 def del_history(jid):
+    jid, err = require_jid(jid)
+    if err: return err
     save_hist([x for x in hist() if x.get("id") != jid])
-    shutil.rmtree(WORK / Path(jid).name, ignore_errors=True)
+    shutil.rmtree(WORK / jid, ignore_errors=True)
     return jsonify(ok=True)
 
 
@@ -383,6 +521,8 @@ def add_fav():
 
 @app.delete("/api/fav/<fid>")
 def del_fav(fid):
+    fid, err = require_safe_name(fid)
+    if err: return err
     lst = favs()
     for x in lst:
         if x["id"] == fid:
@@ -393,7 +533,9 @@ def del_fav(fid):
 
 @app.get("/fav/<name>")
 def fav_file(name):
-    return send_from_directory(FAVD, Path(name).name, as_attachment=bool(request.args.get("dl")))
+    name, err = require_safe_name(name, allowed_ext={".mp4"})
+    if err: return err
+    return send_from_directory(FAVD, name, as_attachment=bool(request.args.get("dl")))
 
 
 PORT = 8765

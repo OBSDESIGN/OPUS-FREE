@@ -16,3 +16,5 @@ queue.json
 Thumbs.db
 .vscode/
 .idea/
+
+.pytest_cache/

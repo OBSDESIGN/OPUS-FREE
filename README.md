@@ -75,6 +75,12 @@ Generati in locale ed esclusi da git:
 - App pensata per uso **locale** (`127.0.0.1`): non esporla pubblicamente su Internet.
 - La prima esecuzione può scaricare modelli necessari (es. Whisper) se non presenti in cache.
 
+## Sviluppo
+
+- Test smoke E2E: pytest -q
+- Guida contributi: [CONTRIBUTING.md](./CONTRIBUTING.md)
+- Sicurezza: [SECURITY.md](./SECURITY.md)
+
 ## Licenza
 
 Distribuita con licenza [MIT](./LICENSE).  

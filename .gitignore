@@ -1,0 +1,23 @@
+# Ambiente / cache
+.venv/
+__pycache__/
+*.pyc
+.cache/
+
+# Dati locali / generati
+lavoro/
+preferiti/
+storico.json
+queue.json
+*.log
+
+# Build / dipendenze
+node_modules/
+src-tauri/target/
+dist/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

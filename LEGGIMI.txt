@@ -1,0 +1,27 @@
+CLIPPER LOCALE
+==============
+1. Fai doppio clic su  avvia.bat  (oppure sulla scorciatoia "Clipper" sul Desktop)
+   - La prima volta installa tutto da solo (Python se manca, ambiente e librerie): servono alcuni minuti e internet.
+   - L'interfaccia si apre in una finestra dedicata (stile app, senza schede del browser).
+     Se il programma e' gia' attivo non parte un doppione: si riapre solo la finestra.
+     Per fermare il programma chiudi la finestra nera.
+2. Menu a sinistra: Nuovo progetto, Progetti, Preferiti, Impostazioni.
+   Scegli i video (anche piu' di uno insieme: vengono elaborati in coda), i formati di uscita
+   e la durata delle clip, poi "Crea clip". Scarichi i file (singoli o ZIP).
+3. Per ogni clip puoi scegliere il formato (pulsanti sul clip), salvarlo nei Preferiti (★)
+   oppure eliminarlo definitivamente (👎). "Progetti" tiene lo storico dei video elaborati.
+
+Note
+- Tutto resta sul tuo PC. L'unico download e' il modello Whisper alla prima trascrizione (tiny ~75 MB, small ~500 MB).
+  Dopo funziona offline. Senza "Trascrizione" i clip si scelgono solo dall'audio e non ci sono sottotitoli.
+- Ritaglio fisso: trascina il riquadro sull'anteprima e regola lo zoom; il tracking del volto viene disattivato.
+  In modalita' automatica, se non c'e' un volto, l'inquadratura segue comunque la zona piu' "densa" dell'immagine.
+- Formati: puoi generare lo stesso clip in piu' formati (9:16, 1:1, 4:5, 16:9) e con "sfondo sfocato".
+- Sottotitoli: carattere, colore, dimensione, posizione, maiuscolo e karaoke si impostano in Impostazioni.
+- I clip sono MP4 H.264 + AAC 1080p (loudnorm), pronti per TikTok, Reels e Shorts.
+- Video lunghi: la trascrizione e' la parte piu' lenta; con una GPU NVIDIA e' molto piu' veloce.
+- File di lavoro nella cartella "lavoro" (puoi cancellarla quando vuoi).
+- Preferiti: tocca la stella su un clip per salvarlo nella cartella "preferiti" (resta anche se cancelli "lavoro"). Li ritrovi nella scheda Preferiti.
+- Impostazioni: salva i valori predefiniti (formato, durata, numero clip, lingua, modello) usati nei nuovi progetti.
+- Se il disco e' pieno l'app te lo dice in chiaro; i file di lavoro vecchi (oltre 24 ore) si cancellano da soli.
+- Se vedi un errore, controlla la finestra nera di avvia.bat: li' compare il dettaglio. Apri sempre http://127.0.0.1:8765 e non il file index.html.

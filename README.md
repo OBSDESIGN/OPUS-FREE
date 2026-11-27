@@ -1,33 +1,37 @@
 # Opus
 
-Applicazione desktop locale per generare clip verticali/orizzontali da video lunghi, con interfaccia web servita in locale.
+**Opus** è un’app gratuita e locale per creare clip dai video lunghi e pubblicarle sui social, senza abbonamenti.
 
-> Designed by Omar Ben Sabyh
+> Realizzata da **OBS** · OBS design
+
+## Perché Opus
+
+L’obiettivo è semplice: dare a tutti — soprattutto a chi non può permettersi servizi a pagamento come Opus.ai — uno strumento per fare clipping in modo accessibile, locale e pubblico.
 
 ## Funzionalità
 
-- **Upload video** e creazione clip automatiche
+- **Upload video** e generazione clip automatica
 - **Formati output**: 9:16, 1:1, 4:5, 16:9
 - **Coda lavori** con stato e percentuale
-- **Progetti**: cronologia lavori, anteprima, apertura/eliminazione
-- **Preferiti**: salvataggio clip preferite
-- **Hook**: anteprima/segmento hook esportabile (anche da Preferiti)
+- **Progetti**: cronologia, anteprima, apertura/eliminazione
+- **Preferiti**: salva le clip migliori
+- **Hook**: selezione segmento hook ed esportazione (anche da Preferiti)
 - **Export**: download clip e ZIP
-- Elaborazione **100% locale** (backend Flask + FFmpeg)
+- **100% locale**: backend Flask + FFmpeg, dati sul tuo PC
 
 ## Requisiti
 
 - Windows (testato con `avvia.bat`)
 - Python 3.11+ consigliato
-- **FFmpeg** disponibile nel `PATH`
-- Dipendenze Python: vedi `requirements.txt`
+- **FFmpeg** nel `PATH`
+- Dipendenze Python in `requirements.txt`
 
 ## Avvio rapido (Windows)
 
 1. Clona o scarica il repository.
-2. Doppio clic su `avvia.bat`.
+2. Esegui `avvia.bat`.
    - Al primo avvio crea `.venv` e installa le dipendenze.
-3. L’app si apre su `http://127.0.0.1:8765`.
+3. Apri `http://127.0.0.1:8765`.
 
 ### Avvio manuale
 
@@ -36,6 +40,13 @@ python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 .venv\Scripts\python.exe server.py
 ```
+
+## Screenshot
+
+<!-- Aggiungi qui screenshot/GIF dell'app -->
+| Home / Progetti | Risultati | Hook |
+|---|---|---|
+| _screenshot_ | _screenshot_ | _screenshot_ |
 
 ## Struttura progetto
 
@@ -47,23 +58,24 @@ python -m venv .venv
 ├─ index.html        # frontend UI (vanilla HTML/CSS/JS)
 ├─ avvia.bat         # launcher Windows
 ├─ requirements.txt  # dipendenze Python
-└─ LEGGIMI.txt
+└─ LICENSE
 ```
 
 ## Dati locali (non versionati)
 
-Queste cartelle/file vengono generati in locale e sono esclusi da git:
+Generati in locale ed esclusi da git:
 
 - `lavoro/` — input/output e file temporanei dei job
-- `preferiti/` — clip salvate nei preferiti
+- `preferiti/` — clip salvate
 - `storico.json` — cronologia progetti
 - `.cache/` — cache modelli (es. Whisper)
 
 ## Note
 
-- L’app è pensata per uso **locale** (`127.0.0.1`), non per esposizione pubblica su Internet.
-- Per performance migliori nel rendering, il progetto usa encoder hardware se disponibili (fallback a `libx264`).
+- App pensata per uso **locale** (`127.0.0.1`): non esporla pubblicamente su Internet.
+- La prima esecuzione può scaricare modelli necessari (es. Whisper) se non presenti in cache.
 
 ## Licenza
 
-Aggiungi un file `LICENSE` con la licenza che preferisci (es. MIT) prima della pubblicazione pubblica.
+Distribuita con licenza [MIT](./LICENSE).  
+Realizzata da **OBS**.

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-clipper.py - Clipping automatico locale (stile Opus Clip), zero servizi esterni.
+core.py - Clipping automatico locale, zero servizi esterni.
 
 Dipendenze: ffmpeg (nel PATH), pip install opencv-python numpy
 
 Uso:
-  python clipper.py video.mp4 --format 9:16 --clips 8 --min 20 --max 60
+  python core.py video.mp4 --format 9:16 --clips 8 --min 20 --max 60
 """
 import json
 import threading

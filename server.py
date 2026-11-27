@@ -6,7 +6,7 @@ import core
 
 ROOT = Path(__file__).parent
 if getattr(sys, "frozen", False):
-    DATA_ROOT = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "ClipperLocale"
+    DATA_ROOT = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "Opus"
 else:
     DATA_ROOT = ROOT
 WORK = DATA_ROOT / "lavoro"
@@ -408,7 +408,7 @@ def is_running():
 
 def open_app(url):
     """Apre l'interfaccia come finestra dedicata (senza scheda del browser)."""
-    if os.environ.get("CLIPPER_NO_BROWSER"):
+    if os.environ.get("OPUS_NO_BROWSER"):
         return
     pf = os.environ.get("PROGRAMFILES", "")
     pf86 = os.environ.get("PROGRAMFILES(X86)", "")
@@ -474,15 +474,15 @@ def init_queue():
 
 
 if __name__ == "__main__":
-    no_browser = bool(os.environ.get("CLIPPER_NO_BROWSER"))
+    no_browser = bool(os.environ.get("OPUS_NO_BROWSER"))
     if is_running():
-        print("Clipper gia attivo su", URL)
+        print("Opus gia attivo su", URL)
         if not no_browser:
             open_app(URL)
         sys.exit(0)
     cleanup_old_jobs()
     init_queue()
-    print("Clipper locale attivo su", URL, "- chiudi questa finestra per fermarlo.")
+    print("Opus attivo su", URL, "- chiudi questa finestra per fermarlo.")
     if not no_browser:
         threading.Timer(1.0, lambda: open_app(URL)).start()
     app.run(host="127.0.0.1", port=PORT, threaded=True)

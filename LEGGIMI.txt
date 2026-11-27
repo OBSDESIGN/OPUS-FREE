@@ -1,6 +1,6 @@
-CLIPPER LOCALE
+OPUS
 ==============
-1. Fai doppio clic su  avvia.bat  (oppure sulla scorciatoia "Clipper" sul Desktop)
+1. Fai doppio clic su  avvia.bat  (oppure sulla scorciatoia "Opus" sul Desktop)
    - La prima volta installa tutto da solo (Python se manca, ambiente e librerie): servono alcuni minuti e internet.
    - L'interfaccia si apre in una finestra dedicata (stile app, senza schede del browser).
      Se il programma e' gia' attivo non parte un doppione: si riapre solo la finestra.

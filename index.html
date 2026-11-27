@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Clipper</title>
+<title>Opus</title>
 <link rel="icon" type="image/png" href="assets/icon.png">
 <link rel="apple-touch-icon" href="assets/icon.png">
 <style>
@@ -456,7 +456,7 @@ body.loading #v-pr[hidden]{display:none!important}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),v=$("#v"),AR={"9:16":9/16,"1:1":1,"4:5":.8,"16:9":16/9},FMTORDER=["9:16","1:1","4:5","16:9"];
 const DURS=[["30,30","30 s"],["60,60","1 min"],["120,120","2 min"],["300,300","5 min"]];
 const DEF={fmts:["9:16"],dur:"60,60",n:6,blur:false,wm:{on:false,pos:"br"}};
-const loadCfg=()=>{try{const s=JSON.parse(localStorage.getItem("clipper")||"{}");
+const loadCfg=()=>{try{const s=JSON.parse(localStorage.getItem("opus")||localStorage.getItem("clipper")||"{}");
  const m={...DEF,...s,wm:{...DEF.wm,...(s.wm||{})}};
  if(!Array.isArray(m.fmts)||!m.fmts.length)m.fmts=[...DEF.fmts];
  m.fmts=m.fmts.filter(x=>FMTORDER.includes(x));if(!m.fmts.length)m.fmts=[...DEF.fmts];return m}catch{return {...DEF,wm:{...DEF.wm}}}};

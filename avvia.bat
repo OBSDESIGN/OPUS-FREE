@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 set HF_HOME=%~dp0.cache
-title Clipper locale
+title Opus
 set PY=
 py -3 --version >nul 2>nul && set PY=py -3
 if not defined PY python --version >nul 2>nul && set PY=python

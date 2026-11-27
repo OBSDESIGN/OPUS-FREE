@@ -1,4 +1,4 @@
-# Clipper Locale
+# Opus
 
 Applicazione desktop locale per generare clip verticali/orizzontali da video lunghi, con interfaccia web servita in locale.
 
